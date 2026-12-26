@@ -1,0 +1,21 @@
+name: nap
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - run: |
+          U=https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index --additional-urls $U
+          arduino-cli core install esp32:esp32 --additional-urls $U
+          arduino-cli lib install "GFX Library for Arduino" JPEGDEC
+          mkdir video_player
+          cp video_player*.ino video_player/video_player.ino
+          cp video*.h video_player/video.h
+          arduino-cli compile --fqbn esp32:esp32:esp32s3:PartitionScheme=huge_app,FlashSize=4M --output-dir out video_player
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: out/*.merged.bin
